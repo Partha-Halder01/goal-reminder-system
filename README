@@ -1,0 +1,179 @@
+Goal Reminder System
+
+A web-based reminder application built with Flask and JavaScript that allows users to manage and receive email notifications for their scheduled tasks. The system features a secure user authentication flow with email OTP verification and a background scheduler to handle email sending.
+
+Features
+
+Secure User Authentication: Full signup, login, and password management workflow.
+
+Email OTP Verification: Two-factor authentication for signup and login, sending a 6-digit code to the user's email.
+
+Reminder Management: A dashboard to create, view active reminders, and mark them as complete.
+
+Multiple Schedules: Add one or more specific dates and times for a single reminder.
+
+Reminder History: Completed reminders are moved to a separate "History" tab.
+
+Auto-Reminders: Option to set a reminder to send recurring emails every 30 seconds after the start time until it is manually marked as complete.
+
+Background Task Scheduler: Uses APScheduler to run background jobs for checking schedules and sending emails without blocking the app.
+
+Technology Stack
+
+Backend: Python, Flask, Flask-SQLAlchemy, Flask-Mail, APScheduler
+
+Database: MySQL (or MariaDB)
+
+Frontend: Vanilla HTML5, CSS3, and JavaScript (Fetch API)
+
+Utils: python-dotenv for managing environment variables.
+
+Setup and Installation
+
+1. Prerequisites
+
+Python 3.x
+
+A MySQL (or MariaDB) database server
+
+A Gmail account (or other SMTP server) to send emails.
+
+Important: If using Gmail, you must generate an "App Password" for your account. Standard passwords will not work.
+
+2. Clone the Repository
+
+git clone <your-repository-url>
+cd goal-reminder-system
+
+
+3. Set Up a Virtual Environment
+
+# For Windows
+python -m venv venv
+venv\Scripts\activate
+
+# For macOS/Linux
+python3 -m venv venv
+source venv/bin/activate
+
+
+4. Install Dependencies
+
+Install all required Python packages.
+
+pip install Flask Flask-SQLAlchemy Flask-Mail Flask-CORS PyMySQL python-dotenv APScheduler
+
+
+5. Database Setup
+
+Log in to your MySQL server and run the following SQL commands to create the database and the 5 required tables.
+
+-- 1. Create the database
+CREATE DATABASE goal_reminder_system;
+
+-- 2. Select the database
+USE goal_reminder_system;
+
+-- 3. Create the users table
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    verified BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- 4. Create the otps table
+CREATE TABLE otps (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT,
+    otp_code VARCHAR(6) NOT NULL,
+    otp_type ENUM('signup', 'login', 'forgot_password') NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    used BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 5. Create the reminders table
+CREATE TABLE reminders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    is_active BOOLEAN DEFAULT TRUE,
+    auto_complete BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 6. Create the reminder_schedules table
+CREATE TABLE reminder_schedules (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    reminder_id INT NOT NULL,
+    scheduled_datetime TIMESTAMP NOT NULL,
+    sent BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (reminder_id) REFERENCES reminders(id) ON DELETE CASCADE
+);
+
+-- 7. Create the auto_reminder_log table
+CREATE TABLE auto_reminder_log (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    reminder_id INT NOT NULL,
+    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (reminder_id) REFERENCES reminders(id) ON DELETE CASCADE
+);
+
+
+6. Configure Environment Variables
+
+Create a file named .env in the root directory of the project. Copy and paste the following, filling in your own values.
+
+# Flask Configuration
+SECRET_KEY=your_strong_random_secret_key_here
+
+# Database Configuration
+# Format: mysql+pymysql://<user>:<password>@<host>:<port>/<dbname>
+DATABASE_URI=mysql+pymysql://root:your_db_password@localhost:3306/goal_reminder_system
+
+# Email Configuration (for Gmail)
+MAIL_SERVER=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USE_TLS=True
+MAIL_USERNAME=your_gmail_address@gmail.com
+MAIL_PASSWORD=your_16_digit_gmail_app_password
+MAIL_DEFAULT_SENDER=your_gmail_address@gmail.com
+
+
+Running the Application
+
+Once the database and environment variables are set up, you can run the application:
+
+python app.py
+
+
+The application will start, and the background scheduler will also initialize.
+
+You can access the application in your browser at:
+http://127.0.0.1:5000
+
+Project File Structure
+
+/
+├── app.py              # Main Flask application, defines routes and logic
+├── config.py           # Configuration class, loads from .env
+├── email_utils.py      # Handles sending emails via Flask-Mail
+├── models.py           # SQLAlchemy database models
+├── scheduler.py        # Background task scheduler (APScheduler)
+├── requirements.txt    # Python dependencies
+├── .env                # (You must create this) Stores secrets
+│
+├── static/
+│   └── js/
+│       └── main.js     # Frontend JavaScript for dashboard
+│
+└── templates/
+    ├── dashboard.html  # Main application dashboard
+    ├── login.html      # Login and Signup forms
+    └── verify_otp.htm  # OTP verification page
